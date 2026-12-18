@@ -29,7 +29,7 @@ Tables: products, carts (session + product_id composite PK), orders, order_items
 6. Open Orders and show the itemized order, then return to Shop and verify lower stock.
 
 ## Tests
-Run `python -m unittest test_app -v`. Five integration tests cover search, cart updates, checkout, stock, validation and session isolation.
+Run `python -m unittest test_app -v`. Seven integration tests cover search, cart updates, checkout, stock, validation and session isolation.
 
 ## Limitations
 No real payments, delivery, tax calculation, registered customer accounts or admin inventory page. It is a simulated educational store, not a live shop. Use fictional data only.
