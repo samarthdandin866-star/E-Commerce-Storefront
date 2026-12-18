@@ -58,6 +58,10 @@ class StoreTests(HttpTest):
         # with Referrer-Policy: same-origin; the old no-referrer header sent null.
         with self.client.open(self.url+'/') as response:
             self.assertEqual(response.headers.get('Referrer-Policy'),'same-origin')
+            self.assertIn('portfolio_session_'+str(self.httpd.server_port)+'=',response.headers.get('Set-Cookie',''))
+        for asset,ctype in [('/static/style.css','text/css'),('/static/app.js','application/javascript')]:
+            with self.client.open(self.url+asset) as response:
+                self.assertEqual(response.headers.get_content_type(),ctype)
         body=urlencode({'id':1,'quantity':1}).encode()
         for origin,site in [('null','same-origin'),('https://example.invalid','cross-site'),(self.url,'same-site')]:
             request=urllib.request.Request(self.url+'/cart/add',data=body,headers={'Content-Type':'application/x-www-form-urlencoded','Origin':origin,'Sec-Fetch-Site':site})
@@ -68,4 +72,15 @@ class StoreTests(HttpTest):
         with self.client.open(request) as response:
             self.assertEqual(response.status,200)
             self.assertIn('Product added',response.read().decode())
+    def test_existing_cart_cookie_migration(self):
+        legacy='oldPortfolioSessionToken1234567890'
+        with database(self.path) as db:
+            server.set_cart(db,legacy,1,2)
+        req=urllib.request.Request(self.url+'/cart',headers={'Cookie':'portfolio_session='+legacy})
+        with urllib.request.urlopen(req) as response:
+            self.assertIn('Notebook set',response.read().decode())
+            self.assertIn('portfolio_session_'+str(self.httpd.server_port)+'='+legacy,response.headers.get('Set-Cookie',''))
+        # Other localhost apps use a different port-specific cookie name.
+        with self.client.open(self.url+'/cart') as response:
+            self.assertIn('cart is empty',response.read().decode())
 if __name__=='__main__':unittest.main()
